@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AlgoViz 算法可视化实验室：交互式演示排序、查找与图搜索算法，带单步控制、伪代码高亮与复杂度分析。">
+  <meta name="theme-color" content="#4f46e5">
+  <title>AlgoViz · 算法可视化实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand__mark">A</span>
+        <span class="brand__text">Algo<span>Viz</span></span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#lab">实验室</a>
+        <a href="#benchmark">性能对比</a>
+        <a href="#about">关于</a>
+      </nav>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero__inner">
+        <div>
+          <div class="badge"><span class="badge__dot"></span> 交互式算法学习工具</div>
+          <h1>看见算法<br><span class="gradient">一步一步怎么走</span></h1>
+          <p class="hero__desc">选一个算法，点播放。比较、交换、访问、回溯都会在画布上动起来，旁边同步高亮伪代码——比死看教材直观得多。</p>
+          <div class="hero__chips">
+            <span>6 种排序算法</span><span>2 种查找算法</span><span>4 种图搜索</span>
+          </div>
+        </div>
+        <div class="hero__art" aria-hidden="true">
+          <div class="mini-bars">
+            <i style="--h:32%"></i><i style="--h:58%"></i><i style="--h:85%"></i><i style="--h:44%"></i><i style="--h:70%"></i><i style="--h:96%"></i><i style="--h:51%"></i><i style="--h:76%"></i>
+          </div>
+          <div class="hero__art-label">a[j] &gt; a[j+1] ? → swap</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" id="lab">
+      <div class="tabs" role="tablist" aria-label="算法类别">
+        <button class="tab is-active" data-mode="sorting" role="tab" aria-selected="true">排序</button>
+        <button class="tab" data-mode="searching" role="tab" aria-selected="false">查找</button>
+        <button class="tab" data-mode="pathfinding" role="tab" aria-selected="false">图搜索</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar__row">
+          <label class="field">
+            <span>算法</span>
+            <select id="algoSelect"></select>
+          </label>
+          <label class="field" id="sizeField">
+            <span>数据规模 <b id="sizeValue">32</b></span>
+            <input id="sizeRange" type="range" min="10" max="80" value="32">
+          </label>
+          <label class="field" id="speedField">
+            <span>速度 <b id="speedValue">中</b></span>
+            <input id="speedRange" type="range" min="1" max="5" value="3">
+          </label>
+          <label class="field" id="targetField" hidden>
+            <span>目标值</span>
+            <input id="targetInput" type="number" min="1" max="100" value="50">
+          </label>
+          <label class="field" id="wallField" hidden>
+            <span>障碍密度 <b id="wallValue">25%</b></span>
+            <input id="wallRange" type="range" min="10" max="45" value="25">
+          </label>
+          <button class="btn btn--ghost" id="customToggle" type="button">自定义数组</button>
+          <label class="field" id="customField" hidden>
+            <span>逗号分隔的数字</span>
+            <input id="customInput" type="text" placeholder="例如 5,3,8,1,9,2" style="min-width:200px">
+          </label>
+          <button class="btn btn--ghost" id="shuffleBtn" type="button">重新生成</button>
+        </div>
+        <div class="toolbar__row toolbar__row--play">
+          <button class="btn btn--icon" id="prevBtn" type="button" title="上一步">◀</button>
+          <button class="btn btn--primary" id="playBtn" type="button">▶ 播放</button>
+          <button class="btn btn--icon" id="nextBtn" type="button" title="下一步">▶</button>
+          <button class="btn btn--ghost" id="resetBtn" type="button">重置</button>
+          <span class="progress-label" id="progressLabel">0 / 0</span>
+          <input class="progress" id="progressRange" type="range" min="0" max="0" value="0" aria-label="动画进度">
+        </div>
+        <p class="hint">快捷键：空格 播放/暂停 · ← / → 单步 · R 重置。图搜索模式下可以点击或拖动网格，手绘障碍墙。</p>
+      </div>
+
+      <div class="lab-grid">
+        <div class="card viz-card">
+          <div class="viz-card__head">
+            <div>
+              <span class="overline">可视化画布</span>
+              <h2 id="vizTitle">冒泡排序</h2>
+            </div>
+            <span class="step-badge" id="stepBadge">准备就绪</span>
+          </div>
+
+          <div class="canvas" id="canvas">
+            <div class="bars" id="bars"></div>
+            <div class="grid" id="grid" hidden></div>
+          </div>
+
+          <div class="legend" id="legend">
+            <span><i class="sw sw--default"></i>未处理</span>
+            <span><i class="sw sw--compare"></i>比较中</span>
+            <span><i class="sw sw--swap"></i>交换中</span>
+            <span><i class="sw sw--sorted"></i>已完成</span>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="card side-card">
+            <span class="overline">算法说明</span>
+            <h3 id="algoName">冒泡排序</h3>
+            <p id="algoDesc"></p>
+            <div class="complexity" id="complexity"></div>
+          </div>
+          <div class="card side-card">
+            <span class="overline">伪代码</span>
+            <ol class="pseudo" id="pseudo"></ol>
+          </div>
+          <div class="card side-card">
+            <span class="overline">运行状态</span>
+            <div class="stats" id="stats"></div>
+            <p class="step-desc" id="stepDesc">点击「播放」开始演示。</p>
+          </div>
+          <div class="card side-card">
+            <span class="overline">步骤日志</span>
+            <ol class="log" id="stepLog"><li>等待开始…</li></ol>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="container" id="benchmark">
+      <div class="bench-head">
+        <div>
+          <span class="overline">横向对比</span>
+          <h2>八大排序算法，谁更快？</h2>
+          <p>同一组随机数据分别跑一遍，统计比较次数 + 移动次数。数值越低越好。</p>
+        </div>
+        <div class="bench-actions">
+          <label class="field">
+            <span>数据规模</span>
+            <select id="benchSize">
+              <option value="30">30 个</option>
+              <option value="60" selected>60 个</option>
+              <option value="120">120 个</option>
+            </select>
+          </label>
+          <button class="btn btn--primary" id="benchBtn" type="button">运行对比</button>
+        </div>
+      </div>
+      <div class="card bench-card">
+        <div class="bench-chart" id="benchChart"></div>
+        <p class="bench-note" id="benchNote">点击「运行对比」生成图表。</p>
+      </div>
+    </section>
+
+    <section class="container about" id="about">
+      <div class="about__head">
+        <span class="overline">为什么做这个</span>
+        <h2>把抽象的步骤变成看得见的过程</h2>
+      </div>
+      <div class="about__grid">
+        <div class="card feature"><span class="feature__icon">◉</span><h3>逐步执行</h3><p>可以前进、后退、拖动进度条，停在任何一步仔细观察数组或地图的状态。</p></div>
+        <div class="card feature"><span class="feature__icon">⌘</span><h3>代码同步</h3><p>每一次比较、交换、访问都会高亮对应的伪代码行，把动作和语句对上号。</p></div>
+        <div class="card feature"><span class="feature__icon">◇</span><h3>数据说话</h3><p>实时统计比较次数、交换次数与步数，直观感受不同算法在同一输入上的差距。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>AlgoViz · 用 HTML / CSS / 原生 JavaScript 实现，无外部依赖。</span>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/algorithms.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
